@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMBER DROP</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+
+    <div id="menu-screen" class="overlay visible">
+      <div class="card">
+        <div class="badge">AERIAL FIREFIGHTING</div>
+        <h1>EMBER DROP</h1>
+        <p class="subtitle">
+          Skim the lake to fill your water tank, drop water curtains through the fire rings, and land safely at the lakeside runway.
+        </p>
+        <div class="controls-grid">
+          <div><span>Dive / Pull Up</span><strong>W / S or Up / Down</strong></div>
+          <div><span>Bank / Turn</span><strong>A / D or Left / Right</strong></div>
+          <div><span>Throttle</span><strong>Shift / Ctrl (or E / Q)</strong></div>
+          <div><span>Drop Water / Pause</span><strong>Space / P, R</strong></div>
+        </div>
+        <button id="btn-start" type="button">LAUNCH SORTIE</button>
+      </div>
+    </div>
+
+    <div id="pause-screen" class="overlay">
+      <div class="card compact">
+        <h2>SORTIE PAUSED</h2>
+        <p class="subtitle">Press P or Esc to resume flight, or R to restart.</p>
+        <div class="btn-row">
+          <button id="btn-resume" type="button">RESUME</button>
+          <button id="btn-pause-restart" type="button" class="secondary">RESTART</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="end-screen" class="overlay">
+      <div class="card compact">
+        <div id="end-badge" class="badge">MISSION STATUS</div>
+        <h2 id="end-title">MISSION COMPLETE</h2>
+        <p id="end-summary" class="subtitle"></p>
+        <div id="end-stats" class="stats-box"></div>
+        <button id="btn-restart" type="button">FLY AGAIN (R)</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
