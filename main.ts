@@ -38,7 +38,7 @@ function copyDirDeterministic(srcDir: string, dstDir: string): void {
 
 function main(): void {
   const repoRoot = dirname(fileURLToPath(import.meta.url));
-  const outArg = process.argv[2] || process.env.OUTPUT_DIR || '/output';
+  const outArg = process.argv[2] || process.env.MAKEFUN_OUTPUT_DIR || process.env.OUTPUT_DIR || '/output';
   const outDir = resolve(outArg);
 
   const outGame = join(outDir, 'game');
