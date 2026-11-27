@@ -136,7 +136,7 @@ export function createWorld(seed = 4242, mission = getDefaultMission()) {
 
   const tryPlaceTree = (tx, tz, rngSource = treeRng) => {
     const lakeD = lakeSignedDistance(tx, tz, noise);
-    if (lakeD < 12) return false;
+    if (lakeD < 6.5) return false;
     if (runwayDistance(tx, tz) < 22) return false;
     // Keep southern runway approach corridor completely clear for final landing
     if (Math.abs(tx - RUNWAY.x) < 34 && tz > RUNWAY.zEnd - 10 && tz < RUNWAY.zEnd + 240) {
@@ -153,7 +153,7 @@ export function createWorld(seed = 4242, mission = getDefaultMission()) {
     }
 
     const ty = getTerrainHeight(tx, tz);
-    if (ty < 2.5 || ty > 116) return false;
+    if (ty < 1.6 || ty > 116) return false;
 
     const scale = rngSource.range(0.84, 1.86);
     const tint = rngSource.range(0.84, 1.16);

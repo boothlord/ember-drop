@@ -1,53 +1,89 @@
+/** Minimal non-redundant aviation HUD overlay and tactical mission banner. */
 import { renderAvionicsInstruments } from './instruments.js';
 import { countActiveFires, getNearestActiveFire, RUNWAY } from './world.js';
 
 const FONT = 'ui-monospace, Menlo, Consolas, monospace';
-const textAt = (c, s, x, y, col, sz, al = 'left') => { c.fillStyle = col; c.font = `bold ${sz}px ${FONT}`; c.textAlign = al; c.fillText(s, x, y); };
+
+function textAt(c, s, x, y, col, sz, al = 'left') {
+  c.fillStyle = col;
+  c.font = `bold ${sz}px ${FONT}`;
+  c.textAlign = al;
+  c.fillText(s, x, y);
+}
+
+function drawGlassBox(c, x, y, w, h, stroke = 'rgba(72, 152, 224, 0.78)') {
+  c.beginPath();
+  c.roundRect(x, y, w, h, 4);
+  c.fillStyle = 'rgba(7, 15, 26, 0.80)';
+  c.fill();
+  c.strokeStyle = stroke;
+  c.lineWidth = 1.4;
+  c.stroke();
+  c.strokeStyle = 'rgba(180, 225, 255, 0.14)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(x + 3, y + 1.5);
+  c.lineTo(x + w - 3, y + 1.5);
+  c.stroke();
+}
 
 function getBanner(ac, active, tgt) {
-  if (ac.stallWarning) return ['STALL WARNING - LOWER NOSE / ADD POWER', 'rgba(182,32,22,0.9)', '#ff8b80'];
-  if (ac.isScooping) return ['SCOOPING WATER - HOLD LEVEL SKIM', 'rgba(13,95,160,0.9)', '#6be0ff'];
-  if (ac.isDropping) return ['WATER DROP ACTIVE', 'rgba(18,128,178,0.9)', '#86f2ff'];
-  if (ac.flareCue) return ['FINAL APPROACH - FLARE & TOUCHDOWN', 'rgba(18,124,68,0.9)', '#5effab'];
-  if (ac.heat > 0.45) return [`HEAT ALERT - TARGET: ${tgt}`, 'rgba(176,72,18,0.9)', '#ffae52'];
-  if (active === 0) return ['ALL FIRES OUT - LAND ON RUNWAY', 'rgba(22,118,66,0.88)', '#63ffa8'];
-  if (ac.water < 15) return ['TANK LOW - SKIM LAKE TO REFILL', 'rgba(170,74,22,0.88)', '#ffb266'];
-  return [`TARGET: ${tgt}`, 'rgba(7,18,32,0.84)', '#4ca5e8'];
+  if (ac.stallWarning) return ['STALL WARNING - LOWER NOSE / ADD POWER', 'rgba(176, 28, 22, 0.90)', '#ff8c80'];
+  if (ac.isScooping) return ['SCOOPING WATER - HOLD LEVEL SKIM', 'rgba(12, 92, 156, 0.90)', '#6be2ff'];
+  if (ac.isDropping) return ['WATER DROP ACTIVE', 'rgba(14, 122, 174, 0.90)', '#86f2ff'];
+  if (ac.flareCue) return ['FINAL APPROACH - FLARE & TOUCHDOWN', 'rgba(16, 118, 64, 0.90)', '#5effab'];
+  if (ac.heat > 0.45) return [`HEAT ALERT - TARGET: ${tgt}`, 'rgba(168, 68, 16, 0.90)', '#ffae52'];
+  if (active === 0) return ['ALL FIRES OUT - LAND ON RUNWAY', 'rgba(20, 114, 62, 0.88)', '#63ffa8'];
+  if (ac.water < 15) return ['TANK LOW - SKIM LAKE TO REFILL', 'rgba(164, 70, 20, 0.88)', '#ffb266'];
+  return [`TARGET: ${tgt}`, 'rgba(7, 16, 28, 0.84)', '#4ca5e8'];
 }
 
 export function renderHud(ctx, w, h, world, ac, mode) {
   ctx.clearRect(0, 0, w, h);
   if (mode === 'MENU') return;
-  ctx.save(); ctx.textBaseline = 'alphabetic';
-  const headingDeg = ((ac.yaw * 180) / Math.PI % 360 + 360) % 360, altFeet = Math.max(0, Math.round(ac.y * 3.28084)), speedKnots = Math.round(ac.speed * 1.94384);
-  const active = countActiveFires(world), fire = active > 0 ? getNearestActiveFire(world, ac.x, ac.z) : null;
-  const tx = fire ? fire.x : RUNWAY.x, tz = fire ? fire.z : RUNWAY.zEnd;
+
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+
+  const headingDeg = (((ac.yaw * 180) / Math.PI) % 360 + 360) % 360;
+  const altFeet = Math.max(0, Math.round(ac.y * 3.28084));
+  const speedKnots = Math.round(ac.speed * 1.94384);
+  const active = countActiveFires(world);
+  const fire = active > 0 ? getNearestActiveFire(world, ac.x, ac.z) : null;
+  const tx = fire ? fire.x : RUNWAY.x;
+  const tz = fire ? fire.z : RUNWAY.zEnd;
   const targetDeg = ((Math.atan2(tx - ac.x, -(tz - ac.z)) * 180) / Math.PI + 360) % 360;
+  const targetDistM = Math.round(Math.hypot(tx - ac.x, tz - ac.z));
 
-  ctx.fillStyle = 'rgba(6,15,28,0.85)'; ctx.fillRect(14, 10, 326, 68); ctx.strokeStyle = '#3b82c4'; ctx.lineWidth = 1.6; ctx.strokeRect(14, 10, 326, 68);
-  textAt(ctx, `MISSION: ${world.mission.shortName}`, 24, 26, '#ffd43b', 11);
-  textAt(ctx, 'ALT', 24, 43, '#7ed0ff', 11); textAt(ctx, 'SPD', 132, 43, '#7ed0ff', 11); textAt(ctx, 'HDG', 240, 43, '#7ed0ff', 11);
-  textAt(ctx, `${altFeet} ft`, 24, 67, '#fff', 21); textAt(ctx, `${speedKnots} kt`, 132, 67, '#fff', 21); textAt(ctx, `${String(Math.round(headingDeg)).padStart(3, '0')}°`, 240, 67, '#fff', 21);
+  // Top-left compact mission & score strip (zero duplicate ALT/SPD/HDG)
+  drawGlassBox(ctx, 14, 10, 296, 44);
+  textAt(ctx, `MISSION: ${world.mission.shortName}`, 24, 26, '#ffd242', 11);
+  textAt(ctx, `FIRES ${active}/${world.fires.length}`, 24, 45, active === 0 ? '#54ffa4' : '#ff9947', 12);
+  textAt(ctx, `TIME ${Math.ceil(world.missionTime)}s`, 118, 45, world.missionTime < 30 ? '#ff5d45' : '#ffd242', 12);
+  textAt(ctx, `PTS ${ac.score}`, 212, 45, '#eef6ff', 12);
 
-  const rW = 304, rx = w - rW - 14;
-  ctx.fillStyle = 'rgba(6,15,28,0.85)'; ctx.fillRect(rx, 10, rW, 74); ctx.strokeRect(rx, 10, rW, 74);
-  textAt(ctx, `FIRES ${active}/${world.fires.length}`, rx + 12, 27, active === 0 ? '#4effa0' : '#ff9947', 12);
-  textAt(ctx, `TIME ${Math.ceil(world.missionTime)}s`, rx + 114, 27, world.missionTime < 30 ? '#ff5d45' : '#ffd43b', 12);
-  textAt(ctx, `PTS ${ac.score}`, rx + 212, 27, '#f2f8ff', 12);
-  textAt(ctx, world.mission.objective.slice(0, 44), rx + 12, 43, '#a8d6fa', 10);
+  // Top-right compact navigation waypoint & objective strip
+  const rW = 266;
+  const rx = w - rW - 14;
+  drawGlassBox(ctx, rx, 10, rW, 44);
+  const tgtName = fire ? fire.label : 'LAKESIDE RUNWAY';
+  textAt(ctx, `WPT: ${tgtName}`, rx + 11, 26, active === 0 ? '#63ffa8' : '#7ad6ff', 11);
+  textAt(ctx, `${targetDistM} m`, rx + rW - 11, 26, '#ffffff', 11, 'right');
+  textAt(ctx, world.mission.objective.slice(0, 38), rx + 11, 44, '#a6d2f5', 10);
 
-  const frac = Math.max(0, Math.min(1, ac.water / ac.maxWater));
-  ctx.fillStyle = '#10263e'; ctx.fillRect(rx + 12, 51, rW - 24, 17);
-  ctx.fillStyle = ac.isDropping ? '#78f0ff' : frac > 0.2 ? '#29a8ff' : '#d95b2b';
-  ctx.fillRect(rx + 12, 51, (rW - 24) * frac, 17);
-  ctx.strokeStyle = '#6ec6ff'; ctx.strokeRect(rx + 12, 51, rW - 24, 17);
-  textAt(ctx, `WATER TANK: ${Math.round(ac.water)}%`, rx + 20, 64, '#fff', 11);
-
+  // Center tactical cue pill cleanly below the compass tape
   const [status, bg, edge] = getBanner(ac, active, fire ? fire.label : 'RUNWAY RTB');
-  ctx.font = `bold 12px ${FONT}`;
-  const tw = ctx.measureText(status).width + 24, bx = (w - tw) * 0.5;
-  ctx.fillStyle = bg; ctx.fillRect(bx, 50, tw, 24); ctx.strokeStyle = edge; ctx.lineWidth = 1.4; ctx.strokeRect(bx, 50, tw, 24);
-  textAt(ctx, status, w * 0.5, 66, '#fff', 12, 'center');
+  ctx.font = `bold 11px ${FONT}`;
+  const tw = ctx.measureText(status).width + 22;
+  const bx = (w - tw) * 0.5;
+  ctx.beginPath();
+  ctx.roundRect(bx, 45, tw, 21, 4);
+  ctx.fillStyle = bg;
+  ctx.fill();
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  textAt(ctx, status, w * 0.5, 59, '#ffffff', 11, 'center');
 
   renderAvionicsInstruments(ctx, w, h, world, ac, { headingDeg, targetDeg, altFeet, speedKnots });
   ctx.restore();
