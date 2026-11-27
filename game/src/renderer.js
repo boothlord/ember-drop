@@ -4,7 +4,7 @@ import { getForwardVector } from './flight.js';
 import { collectRenderParticles, stepAmbientParticles } from './particles.js';
 import { createRng } from './prng.js';
 import { PARTICLE_FS, PARTICLE_VS, POST_FS, POST_VS, SHADOW_FS, SHADOW_VS, SKY_FS, SKY_VS, SOLID_FS, SOLID_VS } from './shaders.js';
-import { buildForestMeshes, buildLakeMesh, buildRingMesh, buildRunwayLightsData, buildRunwayMesh, buildTerrainMesh } from './terrain-mesh.js';
+import { buildForestMeshes, buildGrassMeshes, buildLakeMesh, buildRingMesh, buildRunwayLightsData, buildRunwayMesh, buildTerrainMesh } from './terrain-mesh.js';
 import { countActiveFires, getNearestActiveFire, RUNWAY, WATER_Y } from './world.js';
 
 function mat4Identity() {
@@ -128,7 +128,7 @@ export function createRenderer(canvas) {
   const fireRingMesh = createStaticMesh(gl, buildRingMesh(15.5, 0.52, [1.0, 0.74, 0.14]));
   const runwayRingMesh = createStaticMesh(gl, buildRingMesh(10.0, 0.40, [0.16, 0.95, 0.58]));
 
-  let terrainMesh = null, forestMeshes = [], lakeMesh = null, runwayLightsMesh = null;
+  let terrainMesh = null, forestMeshes = [], grassMeshes = [], lakeMesh = null, runwayLightsMesh = null;
   let runwayLightHalos = [], papiLights = [], cameraOverride = null;
   let postFbo = null, postTex = null, postDepth = null, postW = 0, postH = 0;
   let sceneLight = {
@@ -180,6 +180,7 @@ export function createRenderer(canvas) {
   function rebuildWorldMeshes(world) {
     terrainMesh = createStaticMesh(gl, buildTerrainMesh(world));
     forestMeshes = buildForestMeshes(world).map((chunk) => createStaticMesh(gl, chunk));
+    grassMeshes = buildGrassMeshes(world).map((chunk) => createStaticMesh(gl, chunk));
     lakeMesh = createStaticMesh(gl, buildLakeMesh(world));
     const lightsData = buildRunwayLightsData(world);
     runwayLightsMesh = createStaticMesh(gl, lightsData.meshData);
@@ -334,6 +335,7 @@ export function createRenderer(canvas) {
     if (runwayLightsMesh) drawSolidMesh(runwayLightsMesh, proj, view, identity, camPos, fireUniformVec, elapsed, 0.95, 5, 1.0);
 
     gl.disable(gl.CULL_FACE);
+    for (const chunk of grassMeshes) drawSolidMesh(chunk, proj, view, identity, camPos, fireUniformVec, elapsed, 0, 7, 1.0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     if (countActiveFires(world) > 0) {

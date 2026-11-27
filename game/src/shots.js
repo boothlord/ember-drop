@@ -75,6 +75,6 @@ export function applyShotScene(shot, world, ac, renderer) {
   }
 
   if (shot === 'scoop') Object.assign(ac, { fuel: 91, hull: 100 });
-  else if (shot === 'approach') Object.assign(ac, { fuel: 79, hull: 94, heat: 0.35 });
+  else if (shot === 'approach') Object.assign(ac, { fuel: 54, hull: 94, heat: 0.35 });
   else if (shot === 'landing') Object.assign(ac, { fuel: 42, hull: 92, flareCue: true });
 }

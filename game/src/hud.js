@@ -58,7 +58,8 @@ export function renderHud(ctx, w, h, world, ac, mode) {
   // Top-left compact mission & score strip (zero duplicate ALT/SPD/HDG)
   drawGlassBox(ctx, 14, 10, 296, 44);
   textAt(ctx, `MISSION: ${world.mission.shortName}`, 24, 26, '#ffd242', 11);
-  textAt(ctx, `FIRES ${active}/${world.fires.length}`, 24, 45, active === 0 ? '#54ffa4' : '#ff9947', 12);
+  const fireLbl = active === 0 ? `CLEARED ${world.fires.length}/${world.fires.length}` : `ACTIVE ${active}/${world.fires.length}`;
+  textAt(ctx, fireLbl, 24, 45, active === 0 ? '#54ffa4' : '#ff9947', 12);
   textAt(ctx, `TIME ${Math.ceil(world.missionTime)}s`, 118, 45, world.missionTime < 30 ? '#ff5d45' : '#ffd242', 12);
   textAt(ctx, `PTS ${ac.score}`, 212, 45, '#eef6ff', 12);
 

@@ -8,7 +8,7 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-export function createAircraft() {
+export function createAircraft(mission) {
   return {
     x: -45,
     y: 34,
@@ -20,7 +20,7 @@ export function createAircraft() {
     throttle: 0.65,
     water: 0,
     maxWater: 100,
-    fuel: 100,
+    fuel: mission?.startFuel ?? 100,
     maxFuel: 100,
     hull: 100,
     maxHull: 100,
@@ -92,8 +92,13 @@ export function updateFlight(aircraft, world, input, dt) {
   // Propeller rotation
   aircraft.propAngle += (20 + aircraft.throttle * 34) * dt;
 
-  // Display-only fuel, heat, and hull telemetry
-  aircraft.fuel = Math.max(4, aircraft.fuel - (0.14 + aircraft.throttle * 0.34) * dt);
+  // Fuel burn, wildfire heat, and proximity hull stress
+  aircraft.fuel = Math.max(0, aircraft.fuel - (0.14 + aircraft.throttle * 0.34) * dt);
+  if (aircraft.fuel <= 0) {
+    aircraft.crashed = true;
+    aircraft.crashReason = 'FUEL EXHAUSTED';
+    return;
+  }
   let minFire = Infinity;
   for (const f of world.fires) {
     if (!f.extinguished) minFire = Math.min(minFire, Math.hypot(aircraft.x - f.x, aircraft.y - (f.y + 8), aircraft.z - f.z));
@@ -102,10 +107,11 @@ export function updateFlight(aircraft, world, input, dt) {
   aircraft.heat = lerp(aircraft.heat, tgtHeat, (tgtHeat > aircraft.heat ? 3.2 : 1.4) * dt);
   if (minFire < 36) aircraft.hull = Math.max(25, aircraft.hull - (1 - minFire / 36) * 7.5 * dt);
 
-  // Position integration
+  // Position integration with mission crosswind drift
   const fwd = getForwardVector(aircraft);
+  const windX = (world.mission.crosswind || 0) * (0.85 + 0.3 * Math.sin(world.missionTime * 0.7));
   const prevY = aircraft.y;
-  aircraft.x += fwd.x * aircraft.speed * dt;
+  aircraft.x += (fwd.x * aircraft.speed + (aircraft.onRunway ? 0 : windX)) * dt;
   aircraft.y += fwd.y * aircraft.speed * dt;
   aircraft.z += fwd.z * aircraft.speed * dt;
 
@@ -244,7 +250,7 @@ export function updateFlight(aircraft, world, input, dt) {
   for (const p of aircraft.dropParticles) {
     p.life -= dt;
     p.vy -= 34 * dt;
-    p.x += p.vx * dt;
+    p.x += (p.vx + windX * 0.75) * dt;
     p.y += p.vy * dt;
     p.z += p.vz * dt;
     const groundY = world.getTerrainHeight(p.x, p.z);

@@ -70,7 +70,7 @@ function bootstrap() {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `mission-btn${m.id === game.missionId ? ' active' : ''}`;
-      btn.innerHTML = `<strong>${m.shortName}</strong><span>${m.fires.length} Fires · ${m.timeLimit}s</span>`;
+      btn.innerHTML = `<strong>${m.shortName}</strong><span>${m.tag || `${m.fires.length} Fires · ${m.timeLimit}s`}</span>`;
       btn.addEventListener('click', () => {
         game.missionId = m.id;
         renderMissionButtons();
@@ -128,7 +128,7 @@ function bootstrap() {
   function resetWorld(nextMode) {
     const mission = getMissionById(game.missionId);
     game.world = createWorld(game.seed, mission);
-    game.aircraft = createAircraft();
+    game.aircraft = createAircraft(mission);
     game.elapsed = 0;
     game.failReason = '';
     game.mode = nextMode;

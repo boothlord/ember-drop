@@ -1,4 +1,5 @@
-/** Procedural WebGL mesh builders for terrain, sculpted alpine conifers, lake, runway, and target rings. */
+/** Procedural WebGL mesh builders for terrain, sculpted alpine conifers, grass tufts, lake, runway, and target rings. */
+import { createRng } from './prng.js';
 import { RUNWAY, WATER_Y } from './world.js';
 
 function pushBoxGeom(positions, normals, colors, cx, cy, cz, sx, sy, sz, color) {
@@ -299,6 +300,116 @@ export function buildForestMeshes(world) {
       addConiferTier(tx + leanX * frac, ty + oy, tz + leanZ * frac, rad, h, rot + k * 0.44, droop, ti * 0.31 + k * 1.7, darkCol, tipCol);
     }
   }
+  flushChunk();
+  return chunks;
+}
+
+export function buildGrassMeshes(world) {
+  const rng = createRng(world.seed + 1337);
+  const MAX_CHUNK_VERTS = 60000;
+  const chunks = [];
+  let positions = [];
+  let normals = [];
+  let colors = [];
+  let indices = [];
+  let vertCount = 0;
+
+  const flushChunk = () => {
+    if (indices.length === 0) return;
+    chunks.push({
+      positions: new Float32Array(positions),
+      normals: new Float32Array(normals),
+      colors: new Float32Array(colors),
+      indices: new Uint16Array(indices),
+    });
+    positions = [];
+    normals = [];
+    colors = [];
+    indices = [];
+    vertCount = 0;
+  };
+
+  const tryPlaceTuft = (gx, gz, minH, maxH, minW, maxW) => {
+    if (world.isOverLake(gx, gz)) return false;
+    if (Math.abs(gx - RUNWAY.x) < RUNWAY.width * 0.5 + 1.8 && gz > RUNWAY.zStart - 3 && gz < RUNWAY.zEnd + 3) return false;
+    if (Math.abs(gx - (RUNWAY.x + 28)) < 11.5 && Math.abs(gz - (RUNWAY.zStart + 55)) < 14.5) return false;
+    for (const f of world.fires) {
+      const dx = gx - f.x;
+      const dz = gz - f.z;
+      if (dx * dx + dz * dz < 289) return false;
+    }
+    const y = world.getTerrainHeight(gx, gz);
+    if (y < 1.85 || y > 82) return false;
+    const hX = world.getTerrainHeight(gx + 1.6, gz);
+    const hZ = world.getTerrainHeight(gx, gz + 1.6);
+    if (Math.hypot(hX - y, hZ - y) > 1.12) return false;
+
+    if (vertCount + 12 > MAX_CHUNK_VERTS) flushChunk();
+    const bh = rng.range(minH, maxH);
+    const bw = rng.range(minW, maxW);
+    const m = world.noise.fbm(gx * 0.015, gz * 0.015, 2);
+    const tint = rng.range(0.84, 1.12);
+    const rootR = 0.05 + m * 0.04;
+    const rootG = 0.12 + m * 0.05;
+    const rootB = 0.04;
+    const tipR = (0.14 + m * 0.16) * tint;
+    const tipG = (0.24 + m * 0.11) * tint;
+    const tipB = (0.07 + m * 0.04) * tint;
+
+    const rot = rng.range(0, Math.PI);
+    for (let k = 0; k < 4; k++) {
+      const ang = rot + (k * Math.PI) / 4;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
+      const lean = bh * rng.range(0.20, 0.42);
+      const lAng = ang + Math.PI * 0.5 * (k % 2 === 0 ? 1 : -1);
+      const bH = bh * rng.range(0.78, 1.15);
+      const base = vertCount;
+
+      positions.push(gx - ca * bw, y - 0.10, gz - sa * bw);
+      normals.push(-sa * 0.35, 0.92, ca * 0.35);
+      colors.push(rootR, rootG, rootB);
+
+      positions.push(gx + ca * bw, y - 0.10, gz + sa * bw);
+      normals.push(sa * 0.35, 0.92, -ca * 0.35);
+      colors.push(rootR, rootG, rootB);
+
+      positions.push(gx + Math.cos(lAng) * lean, y + bH, gz + Math.sin(lAng) * lean);
+      normals.push(0, 1, 0);
+      colors.push(tipR, tipG, tipB);
+
+      indices.push(base, base + 1, base + 2);
+      vertCount += 3;
+    }
+    return true;
+  };
+
+  const placeCluster = (cx, cz, count, spread, minH, maxH, minW, maxW) => {
+    if (!tryPlaceTuft(cx, cz, minH, maxH, minW, maxW)) return;
+    for (let i = 1; i < count; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const r = rng.range(0.5, spread);
+      tryPlaceTuft(cx + Math.cos(a) * r, cz + Math.sin(a) * r, minH, maxH, minW, maxW);
+    }
+  };
+
+  for (let i = 0; i < 420; i++) {
+    const gx = RUNWAY.x + rng.range(-105, 105);
+    const gz = rng.range(RUNWAY.zStart - 25, RUNWAY.zEnd + 185);
+    if (Math.abs(gx - RUNWAY.x) < 28) placeCluster(gx, gz, 5, 3.2, 0.50, 0.95, 0.16, 0.30);
+    else placeCluster(gx, gz, 5, 4.2, 0.72, 1.40, 0.18, 0.36);
+  }
+  for (const f of world.fires) {
+    for (let i = 0; i < 55; i++) {
+      const a = rng.range(0, Math.PI * 2);
+      const d = rng.range(18, 145);
+      placeCluster(f.x + Math.cos(a) * d, f.z + Math.sin(a) * d, 3, 3.6, 0.80, 1.50, 0.20, 0.38);
+    }
+  }
+  for (let i = 0; i < 720; i++) {
+    placeCluster(rng.range(-520, 520), rng.range(-460, 460), 3, 3.8, 0.80, 1.50, 0.20, 0.38);
+  }
+
   flushChunk();
   return chunks;
 }

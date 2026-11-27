@@ -249,7 +249,7 @@ export function updateWorld(world, dt) {
   for (const f of world.fires) {
     if (f.extinguished) continue;
     activeCount++;
-    f.intensity = Math.min(f.maxIntensity, f.intensity + 0.0045 * dt);
+    f.intensity = Math.min(f.maxIntensity, f.intensity + (world.mission.spreadRate || 0.0045) * dt);
     if (f.intensity > maxFire) {
       maxFire = f.intensity;
       fireLimit = f.maxIntensity;

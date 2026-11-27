@@ -92,32 +92,37 @@ export const SOLID_FS = `
       float nMid = fbm3(wp * 0.062 + vec2(11.3, 5.7));
       float nFine = vnoise(wp * 0.38 - vec2(4.1, 8.9));
       float nMicro = vnoise(wp * 1.42 + vec2(2.7, 14.3));
+      float nClump = vnoise(wp * 0.88 + vec2(7.3, -3.1));
+      float nBlade = vnoise(wp * 3.6 + vec2(nFine * 2.2, -nMicro * 1.9));
       float rawSlope = 1.0 - max(n.y, 0.0);
       float nRel0 = fbm3(wp * 0.12 + vec2(5.2, 8.1));
       float nRelX = fbm3((wp + vec2(0.85, 0.0)) * 0.12 + vec2(5.2, 8.1));
       float nRelZ = fbm3((wp + vec2(0.0, 0.85)) * 0.12 + vec2(5.2, 8.1));
       float bumpAmp = 0.38 + smoothstep(0.09, 0.30, rawSlope) * 0.62;
-      float detailX = (nRel0 - nRelX) * bumpAmp + (nFine - 0.5) * 0.15 + (nMicro - 0.5) * 0.09;
-      float detailZ = (nRel0 - nRelZ) * bumpAmp + (nMicro - 0.5) * 0.11 - (nFine - 0.5) * 0.10;
+      float detailX = (nRel0 - nRelX) * bumpAmp + (nFine - 0.5) * 0.15 + (nMicro - 0.5) * 0.09 + (nClump - 0.5) * 0.12 + (nBlade - 0.5) * 0.08;
+      float detailZ = (nRel0 - nRelZ) * bumpAmp + (nMicro - 0.5) * 0.11 - (nFine - 0.5) * 0.10 - (nClump - 0.5) * 0.10 + (nBlade - 0.5) * 0.08;
       n = normalize(vec3(n.x + detailX, n.y, n.z + detailZ));
       float slope = 1.0 - max(n.y, 0.0);
 
       vec3 pineMoss = vec3(0.07, 0.17, 0.06);
       vec3 sageMeadow = vec3(0.17, 0.28, 0.10);
       vec3 dryGrass = vec3(0.32, 0.31, 0.14);
+      vec3 lushBlade = vec3(0.24, 0.37, 0.12);
       vec3 meadowRich = mix(pineMoss, sageMeadow, smoothstep(0.25, 0.74, nMacro));
       vec3 grassPatch = mix(meadowRich, dryGrass, smoothstep(0.46, 0.85, nMid) * 0.62);
+      float bladeHighlight = smoothstep(0.42, 0.82, nBlade) * (0.45 + 0.55 * nClump) * (1.0 - smoothstep(0.10, 0.24, slope));
+      grassPatch = mix(grassPatch, lushBlade, bladeHighlight * 0.72);
       vec3 soilTone = vec3(0.24, 0.18, 0.12) * (0.82 + 0.34 * nFine);
       float soilMask = smoothstep(0.32, 0.10, nMid) * 0.50 + smoothstep(0.08, 0.22, slope) * 0.45;
       vec3 groundCol = mix(grassPatch, soilTone, clamp(soilMask, 0.0, 0.78));
-      groundCol *= 0.82 + 0.36 * (nFine * 0.62 + nMicro * 0.38);
+      groundCol *= 0.78 + 0.44 * (nClump * 0.50 + nBlade * 0.50);
 
       float forestBlend = 1.0 - smoothstep(44.0, 102.0, vWorldPos.y);
       baseAlbedo = mix(baseAlbedo, mix(baseAlbedo, groundCol, 0.84), forestBlend);
 
       float strata = vnoise(vec2(wp.x * 0.032 + wp.y * 0.028, vWorldPos.y * 0.44 + nMid * 3.6));
       vec3 rockCol = mix(vec3(0.24, 0.23, 0.24), vec3(0.47, 0.42, 0.37), strata);
-      rockCol *= 0.78 + 0.42 * (nFine * 0.7 + nMicro * 0.3);
+      rockCol *= 0.72 + 0.50 * (nFine * 0.55 + nMicro * 0.45);
       float rockMask = smoothstep(0.11, 0.28, slope) * smoothstep(1.6, 10.0, vWorldPos.y);
       rockMask = max(rockMask, smoothstep(62.0, 102.0, vWorldPos.y) * (0.58 + 0.42 * nMid));
       baseAlbedo = mix(baseAlbedo, rockCol, clamp(rockMask, 0.0, 0.94));
@@ -209,6 +214,8 @@ export const SOLID_FS = `
     float diff = max(dot(n, sun), 0.0);
     if (uMaterialType > 3.5 && uMaterialType < 4.5) {
       diff = max((dot(n, sun) + 0.28) / 1.28, 0.0);
+    } else if (uMaterialType > 6.5) {
+      diff = max((dot(n, sun) + 0.16) / 1.16, 0.0);
     }
     vec3 skyFill = mix(vec3(0.24, 0.34, 0.50), vec3(0.44, 0.54, 0.68), 0.5 + 0.5 * n.y);
     vec3 sunKey = vec3(1.14, 0.98, 0.80) * diff * 0.94;
@@ -270,10 +277,13 @@ export const SOLID_FS = `
         float canopyRim = pow(1.0 - ndv, 2.4) * max(0.25, n.y) * 0.24;
         lit += vec3(0.50, 0.66, 0.24) * sss + vec3(0.54, 0.70, 0.28) * canopyRim;
       }
+    } else if (uMaterialType > 6.5) {
+      float sss = pow(max(dot(-sun, viewDir), 0.0), 3.4) * 0.15;
+      lit += vec3(0.42, 0.48, 0.18) * sss;
     }
 
     vec3 finalCol = mix(lit, baseAlbedo * 1.18, uUnlit);
-    if (uMaterialType > 5.5) {
+    if (uMaterialType > 5.5 && uMaterialType < 6.5) {
       float ringAng = atan(vLocalPos.y, vLocalPos.x + 1e-5);
       float seg = smoothstep(-0.18, 0.18, sin(ringAng * 12.0 + uTime * 2.0));
       float rim = pow(1.0 - abs(dot(n, viewDir)), 1.75);
@@ -290,7 +300,7 @@ export const SOLID_FS = `
     float fog = 1.0 - exp(-pow(max(dist * uFogDensity * (0.68 + 0.32 * heightAtten), 0.0001), 1.46));
     float fogAmt = clamp(fog, 0.0, 0.64);
     if (uMaterialType > 1.5 && uMaterialType < 3.5) fogAmt *= 0.20;
-    if (uMaterialType > 5.5) fogAmt *= 0.32;
+    if (uMaterialType > 5.5 && uMaterialType < 6.5) fogAmt *= 0.32;
     gl_FragColor = vec4(mix(finalCol, scatterFog, fogAmt), outAlpha);
   }
 `;
