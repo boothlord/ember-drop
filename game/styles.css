@@ -1,184 +1,30 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html,
-body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #0d1b2a;
-  color: #f4f7fb;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  user-select: none;
-}
-
-#game-root {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
-
-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-#hud-canvas {
-  pointer-events: none;
-}
-
-.overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(8, 17, 28, 0.58);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease;
-}
-
-.overlay.visible {
-  opacity: 1;
-  pointer-events: auto;
-}
-
-html.shot-mode .overlay {
-  transition: none !important;
-  opacity: 0 !important;
-  display: none !important;
-}
-
-.card {
-  width: min(500px, 92vw);
-  padding: 24px 28px;
-  background: rgba(12, 23, 38, 0.92);
-  border: 2px solid #2e5a88;
-  border-radius: 10px;
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
-  text-align: center;
-}
-
-.card.compact {
-  width: min(420px, 90vw);
-}
-
-.badge {
-  display: inline-block;
-  padding: 4px 10px;
-  margin-bottom: 10px;
-  border-radius: 4px;
-  background: #d9381e;
-  color: #fff6e6;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.badge.success {
-  background: #1f8a4c;
-}
-
-h1 {
-  font-size: 36px;
-  letter-spacing: 0.08em;
-  color: #ffd13b;
-  margin-bottom: 10px;
-}
-
-h2 {
-  font-size: 26px;
-  letter-spacing: 0.06em;
-  color: #ffd13b;
-  margin-bottom: 10px;
-}
-
-.subtitle {
-  font-size: 14px;
-  line-height: 1.5;
-  color: #cbd9e8;
-  margin-bottom: 18px;
-}
-
-.controls-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 12px;
-  margin-bottom: 20px;
-  text-align: left;
-  font-size: 12px;
-}
-
-.controls-grid > div {
-  background: rgba(24, 42, 66, 0.85);
-  border: 1px solid #2b4e74;
-  border-radius: 6px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.controls-grid span {
-  color: #8fb4d9;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.controls-grid strong {
-  color: #f6fbff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-}
-
-.stats-box {
-  background: rgba(20, 36, 56, 0.9);
-  border: 1px solid #2d5179;
-  border-radius: 6px;
-  padding: 12px;
-  margin-bottom: 18px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 13px;
-  line-height: 1.7;
-  color: #e2edf8;
-}
-
-.btn-row {
-  display: flex;
-  gap: 10px;
-  justify-content: center;
-}
-
-button {
-  appearance: none;
-  border: 0;
-  border-radius: 6px;
-  padding: 12px 24px;
-  background: #f5b818;
-  color: #111824;
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.07em;
-  cursor: pointer;
-}
-
-button:hover {
-  background: #ffc93b;
-}
-
-button.secondary {
-  background: #28476b;
-  color: #eef5fc;
-}
-
-button.secondary:hover {
-  background: #355c88;
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #0d1b2a; color: #f4f7fb; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; user-select: none; }
+#game-root { position: relative; width: 100%; height: 100%; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#hud-canvas { pointer-events: none; }
+.overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 17, 28, 0.58); opacity: 0; pointer-events: none; transition: opacity 150ms ease; }
+.overlay.visible { opacity: 1; pointer-events: auto; }
+html.shot-mode .overlay { transition: none !important; opacity: 0 !important; display: none !important; }
+.card { width: min(500px, 92vw); padding: 24px 28px; background: rgba(12, 23, 38, 0.92); border: 2px solid #2e5a88; border-radius: 10px; box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55); text-align: center; }
+.card.compact { width: min(420px, 90vw); }
+.badge { display: inline-block; padding: 4px 10px; margin-bottom: 10px; border-radius: 4px; background: #d9381e; color: #fff6e6; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; }
+.badge.success { background: #1f8a4c; }
+h1 { font-size: 36px; letter-spacing: 0.08em; color: #ffd13b; margin-bottom: 10px; }
+h2 { font-size: 26px; letter-spacing: 0.06em; color: #ffd13b; margin-bottom: 10px; }
+.subtitle { font-size: 14px; line-height: 1.5; color: #cbd9e8; margin-bottom: 14px; }
+.mission-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.mission-btn { padding: 8px 6px; background: rgba(20, 38, 60, 0.9); border: 1px solid #2e5680; color: #cde3f7; font-size: 11px; letter-spacing: 0.03em; display: flex; flex-direction: column; gap: 3px; align-items: center; text-align: center; }
+.mission-btn.active { background: rgba(245, 184, 24, 0.2); border-color: #ffd13b; color: #fff; }
+.mission-btn strong { font-size: 11px; color: #ffd13b; }
+.mission-btn span { font-size: 10px; color: #9ec5e8; }
+.controls-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-bottom: 20px; text-align: left; font-size: 12px; }
+.controls-grid > div { background: rgba(24, 42, 66, 0.85); border: 1px solid #2b4e74; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; }
+.controls-grid span { color: #8fb4d9; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+.controls-grid strong { color: #f6fbff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.stats-box { background: rgba(20, 36, 56, 0.9); border: 1px solid #2d5179; border-radius: 6px; padding: 12px; margin-bottom: 18px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.7; color: #e2edf8; }
+.btn-row { display: flex; gap: 10px; justify-content: center; }
+button { appearance: none; border: 0; border-radius: 6px; padding: 12px 24px; background: #f5b818; color: #111824; font-weight: 800; font-size: 14px; letter-spacing: 0.07em; cursor: pointer; }
+button:hover { background: #ffc93b; }
+button.secondary { background: #28476b; color: #eef5fc; }
+button.secondary:hover { background: #355c88; }

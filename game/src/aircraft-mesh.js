@@ -1,33 +1,20 @@
-/**
- * Procedural 3D mesh generator for the smooth stylized amphibious water bomber.
- * Local coordinates: nose faces -Z, tail at +Z, +X right wing, +Y up.
- * All components use lofted parametric cross-sections and welded smooth vertex normals.
- */
-
+/** Procedural 3D mesh generator for the amphibious water bomber (-Z nose, +Z tail, +Y up). */
 function pushTri(positions, normals, colors, a, b, c, na, nb, nc, ca, cb, cc) {
   positions.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
   normals.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
   colors.push(ca[0], ca[1], ca[2], cb[0], cb[1], cb[2], cc[0], cc[1], cc[2]);
 }
-
 function posKey(p) {
   return `${Math.round(p[0] * 500)},${Math.round(p[1] * 500)},${Math.round(p[2] * 500)}`;
 }
-
-/**
- * Lofts an array of cross-section rings into triangles with welded averaged vertex normals.
- * Winding assumes right-handed orientation: (ring tangent i->i+1) x (loft tangent s->s+1) faces outward.
- */
 function addLoftedMesh(rings, closedRing, positions, normals, colors) {
   const numStations = rings.length;
   if (numStations < 2) return;
   const ringLen = rings[0].length;
   const vertCount = numStations * ringLen;
-
   const flatPos = new Array(vertCount);
   const flatCol = new Array(vertCount);
   const accNorm = new Array(vertCount);
-
   for (let s = 0; s < numStations; s++) {
     for (let i = 0; i < ringLen; i++) {
       const idx = s * ringLen + i;
@@ -36,10 +23,8 @@ function addLoftedMesh(rings, closedRing, positions, normals, colors) {
       accNorm[idx] = [0, 0, 0];
     }
   }
-
   const quadMaxI = closedRing ? ringLen : ringLen - 1;
   const triList = [];
-
   for (let s = 0; s < numStations - 1; s++) {
     for (let i = 0; i < quadMaxI; i++) {
       const iNext = (i + 1) % ringLen;
@@ -47,7 +32,6 @@ function addLoftedMesh(rings, closedRing, positions, normals, colors) {
       const ib = s * ringLen + iNext;
       const ic = (s + 1) * ringLen + iNext;
       const id = (s + 1) * ringLen + i;
-
       for (const [t0, t1, t2] of [
         [ia, ib, ic],
         [ia, ic, id],
@@ -80,8 +64,6 @@ function addLoftedMesh(rings, closedRing, positions, normals, colors) {
       }
     }
   }
-
-  // Weld normals across shared positions (caps, closed seam, and crisp color-split rings)
   const welded = new Map();
   for (let idx = 0; idx < vertCount; idx++) {
     const key = posKey(flatPos[idx]);
@@ -95,14 +77,12 @@ function addLoftedMesh(rings, closedRing, positions, normals, colors) {
       welded.set(key, [n[0], n[1], n[2]]);
     }
   }
-
   const finalNorm = new Array(vertCount);
   for (let idx = 0; idx < vertCount; idx++) {
     const w = welded.get(posKey(flatPos[idx]));
     const len = Math.hypot(w[0], w[1], w[2]) || 1;
     finalNorm[idx] = [w[0] / len, w[1] / len, w[2] / len];
   }
-
   for (const [t0, t1, t2] of triList) {
     pushTri(
       positions,
@@ -120,7 +100,6 @@ function addLoftedMesh(rings, closedRing, positions, normals, colors) {
     );
   }
 }
-
 function addEllipsoid(positions, normals, colors, cx, cy, cz, rx, ry, rz, uSegs, vSegs, colFn) {
   const rings = [];
   for (let iv = 0; iv <= vSegs; iv++) {
@@ -139,12 +118,10 @@ function addEllipsoid(positions, normals, colors, cx, cy, cz, rx, ry, rz, uSegs,
   }
   addLoftedMesh(rings, true, positions, normals, colors);
 }
-
 export function buildAircraftMeshData() {
   const positions = [];
   const normals = [];
   const colors = [];
-
   const YELLOW = [1.0, 0.78, 0.04];
   const RED = [0.88, 0.09, 0.09];
   const DARK_HULL = [0.10, 0.14, 0.21];
@@ -152,8 +129,6 @@ export function buildAircraftMeshData() {
   const ENGINE = [0.20, 0.23, 0.28];
   const STRIPE = [0.99, 0.97, 0.93];
   const STRUT_COL = [0.15, 0.18, 0.24];
-
-  // 1. Fuselage & Chined Boat-Hull Belly (lofted along +Z from nose tip -5.10 to tail +6.90)
   {
     const hullPoint = (cy, rx, ryTop, ryBot, th) => {
       const c = Math.cos(th);
@@ -165,7 +140,6 @@ export function buildAircraftMeshData() {
       const sAbs = -s;
       return [x, cy - ryBot * (0.34 * sAbs + 0.66 * Math.pow(sAbs, 1.32))];
     };
-
     const fuselageStops = [
       { z: -5.10, cy: -0.06, rx: 0.0, ryTop: 0.0, ryBot: 0.0, tailRed: false },
       { z: -4.96, cy: -0.05, rx: 0.36, ryTop: 0.30, ryBot: 0.28, tailRed: false },
@@ -185,8 +159,6 @@ export function buildAircraftMeshData() {
       { z: 6.76, cy: 0.67, rx: 0.11, ryTop: 0.16, ryBot: 0.13, tailRed: true },
       { z: 6.90, cy: 0.68, rx: 0.0, ryTop: 0.0, ryBot: 0.0, tailRed: true },
     ];
-
-    // Circumferential profile with sharp duplicated splits for livery bands
     const angleSpecs = [
       { th: -Math.PI * 0.5, zone: 'HULL' },
       { th: -1.16, zone: 'HULL' },
@@ -213,7 +185,6 @@ export function buildAircraftMeshData() {
       { th: Math.PI + 0.78, zone: 'HULL' },
       { th: Math.PI + 1.16, zone: 'HULL' },
     ];
-
     const rings = fuselageStops.map((st) =>
       angleSpecs.map((sp) => {
         const [px, py] = hullPoint(st.cy, st.rx, st.ryTop, st.ryBot, sp.th);
@@ -230,11 +201,8 @@ export function buildAircraftMeshData() {
         return { pos: [px, py, st.z], col };
       })
     );
-
     addLoftedMesh(rings, true, positions, normals, colors);
   }
-
-  // 2. Curved Glossy Canopy Dome + Aerodynamic Aft Fairing (lofted along +Z)
   {
     const canopyStops = [
       { z: -3.72, cy: 0.62, rx: 0.0, ryTop: 0.0, isGlass: true },
@@ -250,7 +218,6 @@ export function buildAircraftMeshData() {
       { z: 1.35, cy: 0.70, rx: 0.28, ryTop: 0.20, isGlass: false },
       { z: 1.85, cy: 0.66, rx: 0.0, ryTop: 0.0, isGlass: false },
     ];
-
     const segs = 16;
     const rings = canopyStops.map((st) => {
       const ring = [];
@@ -264,11 +231,8 @@ export function buildAircraftMeshData() {
       }
       return ring;
     });
-
     addLoftedMesh(rings, true, positions, normals, colors);
   }
-
-  // 3. Smooth Airfoil High Parasol Wing (lofted along +X from -7.95 to +7.95)
   {
     const wingStops = [
       { x: -7.95, chord: 0.0, thick: 0.0, dy: 0.08, band: 'RED' },
@@ -299,13 +263,11 @@ export function buildAircraftMeshData() {
       { x: 7.86, chord: 1.10, thick: 0.14, dy: 0.06, band: 'RED' },
       { x: 7.95, chord: 0.0, thick: 0.0, dy: 0.08, band: 'RED' },
     ];
-
     const profSegs = 20;
     const rings = wingStops.map((st) => {
       const col = st.band === 'RED' ? RED : st.band === 'STRIPE' ? STRIPE : YELLOW;
       const ring = [];
       for (let i = 0; i < profSegs; i++) {
-        // Cyclic order for +X loft: (y = cos th, z = sin th)
         const th = (i / profSegs) * Math.PI * 2;
         const c = Math.cos(th);
         const s = Math.sin(th);
@@ -325,11 +287,8 @@ export function buildAircraftMeshData() {
       }
       return ring;
     });
-
     addLoftedMesh(rings, true, positions, normals, colors);
   }
-
-  // 4. Twin Streamlined Engine Nacelles & Red Cowlings (x = ±2.55, y = 1.26)
   for (const side of [-1, 1]) {
     const ex = side * 2.55;
     const ey = 1.26;
@@ -359,19 +318,17 @@ export function buildAircraftMeshData() {
     });
     addLoftedMesh(rings, true, positions, normals, colors);
   }
-
-  // 5. Streamlined Wingtip Pontoon Floats & Airfoil Struts (x = ±6.4, y = 0.12)
   for (const side of [-1, 1]) {
     const fx = side * 6.4;
     const fy = 0.12;
     const floatStops = [
-      { z: -1.78, rx: 0.0, ryTop: 0.0, ryBot: 0.0 },
-      { z: -1.60, rx: 0.18, ryTop: 0.14, ryBot: 0.14 },
-      { z: -1.25, rx: 0.31, ryTop: 0.24, ryBot: 0.23 },
-      { z: -0.65, rx: 0.36, ryTop: 0.28, ryBot: 0.27 },
-      { z: 0.05, rx: 0.33, ryTop: 0.26, ryBot: 0.24 },
-      { z: 0.62, rx: 0.20, ryTop: 0.17, ryBot: 0.15 },
-      { z: 0.88, rx: 0.0, ryTop: 0.0, ryBot: 0.0 },
+      { z: -1.86, rx: 0.0, ryTop: 0.0, ryBot: 0.0 },
+      { z: -1.66, rx: 0.19, ryTop: 0.15, ryBot: 0.14 },
+      { z: -1.28, rx: 0.33, ryTop: 0.25, ryBot: 0.24 },
+      { z: -0.65, rx: 0.38, ryTop: 0.29, ryBot: 0.28 },
+      { z: 0.05, rx: 0.34, ryTop: 0.26, ryBot: 0.24 },
+      { z: 0.64, rx: 0.21, ryTop: 0.17, ryBot: 0.15 },
+      { z: 0.92, rx: 0.0, ryTop: 0.0, ryBot: 0.0 },
     ];
     const segs = 16;
     const rings = floatStops.map((st) => {
@@ -381,23 +338,21 @@ export function buildAircraftMeshData() {
         const c = Math.cos(th);
         const s = Math.sin(th);
         const py = s >= 0 ? fy + st.ryTop * s : fy + st.ryBot * (0.4 * s - 0.6 * Math.pow(-s, 1.3));
+        const fCol = s >= 0.08 ? RED : s >= -0.22 ? STRIPE : DARK_HULL;
         ring.push({
           pos: [fx + st.rx * c, py, st.z],
-          col: s >= -0.2 ? RED : DARK_HULL,
+          col: fCol,
         });
       }
       return ring;
     });
     addLoftedMesh(rings, true, positions, normals, colors);
-
-    // Fore and aft streamlined airfoil pylon struts connecting float to wing
-    for (const sz of [-0.82, -0.18]) {
+    for (const sz of [-0.84, -0.16]) {
       const strutSegs = 10;
       const strutStops = [0.22, 0.72, 1.24];
       const strutRings = strutStops.map((sy) => {
         const ring = [];
         for (let i = 0; i < strutSegs; i++) {
-          // Cyclic +Y loft: (z = cos th, x = sin th)
           const th = (i / strutSegs) * Math.PI * 2;
           ring.push({
             pos: [fx + 0.075 * Math.sin(th), sy, sz + 0.16 * Math.cos(th)],
@@ -408,9 +363,24 @@ export function buildAircraftMeshData() {
       });
       addLoftedMesh(strutRings, true, positions, normals, colors);
     }
+    const diagRings = [0, 0.5, 1].map((t) => {
+      const bx = fx * (1 - t * 0.26);
+      const by = 0.28 + t * 0.96;
+      const ring = [];
+      for (let i = 0; i < 8; i++) {
+        const th = (i / 8) * Math.PI * 2;
+        ring.push({
+          pos: [bx + 0.055 * Math.sin(th), by, -0.52 + 0.10 * Math.cos(th)],
+          col: STRUT_COL,
+        });
+      }
+      return ring;
+    });
+    addLoftedMesh(diagRings, true, positions, normals, colors);
   }
-
-  // 6. Swept Vertical Tail Fin (lofted along +Y from y = 0.66 up to y = 3.58)
+  addEllipsoid(positions, normals, colors, -7.92, 1.33, -0.55, 0.14, 0.11, 0.24, 10, 6, () => [1.0, 0.16, 0.12]);
+  addEllipsoid(positions, normals, colors, 7.92, 1.33, -0.55, 0.14, 0.11, 0.24, 10, 6, () => [0.14, 1.0, 0.44]);
+  addEllipsoid(positions, normals, colors, 0, 3.55, 6.42, 0.11, 0.13, 0.15, 10, 6, () => [1.0, 0.98, 0.90]);
   {
     const finStops = [
       { y: 0.66, zMid: 5.55, chord: 2.35, thick: 0.16, col: RED },
@@ -426,7 +396,6 @@ export function buildAircraftMeshData() {
     const rings = finStops.map((st) => {
       const ring = [];
       for (let i = 0; i < segs; i++) {
-        // Cyclic +Y loft: (z = cos th, x = sin th)
         const th = (i / segs) * Math.PI * 2;
         const c = Math.cos(th);
         const s = Math.sin(th);
@@ -446,8 +415,6 @@ export function buildAircraftMeshData() {
     });
     addLoftedMesh(rings, true, positions, normals, colors);
   }
-
-  // 7. Curved Airfoil Horizontal Stabilizer (lofted along +X from -2.85 to +2.85)
   {
     const stabStops = [
       { x: -2.85, chord: 0.0, thick: 0.0, col: RED },
@@ -468,7 +435,6 @@ export function buildAircraftMeshData() {
     const rings = stabStops.map((st) => {
       const ring = [];
       for (let i = 0; i < segs; i++) {
-        // Cyclic +X loft: (y = cos th, z = sin th)
         const th = (i / segs) * Math.PI * 2;
         const c = Math.cos(th);
         const s = Math.sin(th);
@@ -488,21 +454,16 @@ export function buildAircraftMeshData() {
     });
     addLoftedMesh(rings, true, positions, normals, colors);
   }
-
-  // 8. Smooth 4-Blade Tapered Propellers & Hub (centered at origin)
   const propPositions = [];
   const propNormals = [];
   const propColors = [];
   const PROP_BLADE = [0.14, 0.16, 0.21];
   const PROP_TIP = [1.0, 0.82, 0.10];
-
   addEllipsoid(propPositions, propNormals, propColors, 0, 0, -0.04, 0.16, 0.16, 0.22, 12, 8, () => RED);
-
   for (let b = 0; b < 4; b++) {
     const ang = (b * Math.PI) / 2;
     const ca = Math.cos(ang);
     const sa = Math.sin(ang);
-    // Tapered smooth blade extending horizontally along local axis, rotated by ang in XY
     const rStops = [
       { r: 0.10, w: 0.05, t: 0.03, col: PROP_BLADE },
       { r: 0.45, w: 0.085, t: 0.025, col: PROP_BLADE },
@@ -515,7 +476,6 @@ export function buildAircraftMeshData() {
     const rings = rStops.map((st) => {
       const ring = [];
       for (let i = 0; i < bSegs; i++) {
-        // Cross section in tangent/Z plane lofted radially outward (+r)
         const th = (i / bSegs) * Math.PI * 2;
         const u = Math.cos(th) * st.w;
         const z = Math.sin(th) * st.t;
@@ -527,8 +487,6 @@ export function buildAircraftMeshData() {
     });
     addLoftedMesh(rings, true, propPositions, propNormals, propColors);
   }
-
-  // 9. Smooth 32-segment Semi-Transparent Motion-Blur Propeller Disc
   const discPositions = [];
   const discNormals = [];
   const discColors = [];
@@ -538,7 +496,6 @@ export function buildAircraftMeshData() {
   const DISC_DARK = [0.22, 0.25, 0.30];
   const DISC_LIGHT = [0.36, 0.40, 0.46];
   const DISC_TIP = [0.98, 0.82, 0.14];
-
   for (let i = 0; i < segs; i++) {
     const a0 = (i / segs) * Math.PI * 2;
     const a1 = ((i + 1) / segs) * Math.PI * 2;
@@ -547,7 +504,6 @@ export function buildAircraftMeshData() {
     const c1 = Math.cos(a1);
     const s1 = Math.sin(a1);
     const wedgeCol = i % 2 === 0 ? DISC_DARK : DISC_LIGHT;
-
     const pCenter = [0, 0, 0];
     const pIn0 = [c0 * rInner, s0 * rInner, 0];
     const pIn1 = [c1 * rInner, s1 * rInner, 0];
@@ -556,7 +512,6 @@ export function buildAircraftMeshData() {
       discNormals.push(0, 0, -1);
       discColors.push(wedgeCol[0], wedgeCol[1], wedgeCol[2]);
     }
-
     const pOut0 = [c0 * rOuter, s0 * rOuter, 0];
     const pOut1 = [c1 * rOuter, s1 * rOuter, 0];
     for (const pt of [pIn0, pIn1, pOut1, pIn0, pOut1, pOut0]) {
@@ -565,7 +520,6 @@ export function buildAircraftMeshData() {
       discColors.push(DISC_TIP[0], DISC_TIP[1], DISC_TIP[2]);
     }
   }
-
   return {
     body: {
       positions: new Float32Array(positions),

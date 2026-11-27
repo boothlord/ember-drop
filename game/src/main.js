@@ -1,6 +1,7 @@
 import { createAudioSystem } from './audio.js';
 import { createAircraft, updateFlight } from './flight.js';
 import { renderHud } from './hud.js';
+import { getMissionById, MISSIONS } from './missions.js';
 import { createRenderer } from './renderer.js';
 import { applyShotScene } from './shots.js';
 import { countActiveFires, createWorld, updateWorld } from './world.js';
@@ -19,9 +20,10 @@ export const GAME_STATE = {
 function parseQueryParams() {
   const params = new URLSearchParams(window.location.search);
   const shot = params.get('shot');
+  const mission = params.get('mission');
   const seedRaw = Number(params.get('seed'));
   const seed = Number.isFinite(seedRaw) && seedRaw > 0 ? Math.floor(seedRaw) : 4242;
-  return { shot, seed };
+  return { shot, mission, seed };
 }
 
 function bootstrap() {
@@ -41,8 +43,10 @@ function bootstrap() {
   const btnResume = document.getElementById('btn-resume');
   const btnPauseRestart = document.getElementById('btn-pause-restart');
   const btnRestart = document.getElementById('btn-restart');
+  const missionListEl = document.getElementById('mission-list');
 
-  const { shot, seed } = parseQueryParams();
+  const { shot, mission: missionParam, seed } = parseQueryParams();
+  const shotMission = shot === 'approach' ? 'canyon' : shot === 'landing' ? 'dusk' : 'valley';
   const renderer = createRenderer(glCanvas);
   const audio = createAudioSystem();
 
@@ -52,12 +56,29 @@ function bootstrap() {
   const game = {
     mode: GAME_STATE.MENU,
     seed,
+    missionId: getMissionById(missionParam || shotMission).id,
     elapsed: 0,
     world: null,
     aircraft: null,
     failReason: '',
     isShotMode: Boolean(shot),
   };
+
+  function renderMissionButtons() {
+    missionListEl.innerHTML = '';
+    for (const m of MISSIONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `mission-btn${m.id === game.missionId ? ' active' : ''}`;
+      btn.innerHTML = `<strong>${m.shortName}</strong><span>${m.fires.length} Fires · ${m.timeLimit}s</span>`;
+      btn.addEventListener('click', () => {
+        game.missionId = m.id;
+        renderMissionButtons();
+        resetWorld(GAME_STATE.MENU);
+      });
+      missionListEl.appendChild(btn);
+    }
+  }
 
   function syncOverlays() {
     menuEl.classList.toggle('visible', game.mode === GAME_STATE.MENU);
@@ -76,6 +97,7 @@ function bootstrap() {
       const remaining = countActiveFires(game.world);
       const extinguished = game.world.fires.length - remaining;
       endStatsEl.innerHTML = [
+        `MISSION: ${game.world.mission.shortName}`,
         `FINAL SCORE: ${game.aircraft.score}`,
         `FIRES EXTINGUISHED: ${extinguished} / ${game.world.fires.length}`,
         `TIME REMAINING: ${Math.ceil(game.world.missionTime)}s`,
@@ -104,11 +126,13 @@ function bootstrap() {
   }
 
   function resetWorld(nextMode) {
-    game.world = createWorld(game.seed);
+    const mission = getMissionById(game.missionId);
+    game.world = createWorld(game.seed, mission);
     game.aircraft = createAircraft();
     game.elapsed = 0;
     game.failReason = '';
     game.mode = nextMode;
+    renderer.setSceneLighting(mission.lighting);
     renderer.rebuildWorldMeshes(game.world);
     // Pre-seed smoke and flames so the valley looks alive immediately
     for (let i = 0; i < 45; i++) {
@@ -262,6 +286,7 @@ function bootstrap() {
     return;
   }
 
+  renderMissionButtons();
   resetWorld(GAME_STATE.MENU);
 
   let accumulator = 0;

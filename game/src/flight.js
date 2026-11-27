@@ -20,10 +20,18 @@ export function createAircraft() {
     throttle: 0.65,
     water: 0,
     maxWater: 100,
+    fuel: 100,
+    maxFuel: 100,
+    hull: 100,
+    maxHull: 100,
+    heat: 0,
     propAngle: 0,
     isScooping: false,
     isDropping: false,
     onRunway: false,
+    prevOnRunway: false,
+    stallWarning: false,
+    flareCue: false,
     crashed: false,
     crashReason: '',
     landed: false,
@@ -35,6 +43,7 @@ export function createAircraft() {
     scoopProgressTimer: 0,
     dropParticles: [],
     sprayParticles: [],
+    touchdownSmoke: [],
   };
 }
 
@@ -82,6 +91,16 @@ export function updateFlight(aircraft, world, input, dt) {
 
   // Propeller rotation
   aircraft.propAngle += (20 + aircraft.throttle * 34) * dt;
+
+  // Display-only fuel, heat, and hull telemetry
+  aircraft.fuel = Math.max(4, aircraft.fuel - (0.14 + aircraft.throttle * 0.34) * dt);
+  let minFire = Infinity;
+  for (const f of world.fires) {
+    if (!f.extinguished) minFire = Math.min(minFire, Math.hypot(aircraft.x - f.x, aircraft.y - (f.y + 8), aircraft.z - f.z));
+  }
+  const tgtHeat = minFire < 72 ? clamp(1 - minFire / 72, 0, 1) : 0;
+  aircraft.heat = lerp(aircraft.heat, tgtHeat, (tgtHeat > aircraft.heat ? 3.2 : 1.4) * dt);
+  if (minFire < 36) aircraft.hull = Math.max(25, aircraft.hull - (1 - minFire / 36) * 7.5 * dt);
 
   // Position integration
   const fwd = getForwardVector(aircraft);
@@ -157,10 +176,20 @@ export function updateFlight(aircraft, world, input, dt) {
     const gentleTouchdown = Math.abs(aircraft.roll) < 0.25 && Math.abs(aircraft.pitch) < 0.26;
     const verticalRate = (aircraft.y - prevY) / dt;
     if (gentleTouchdown && verticalRate > -16) {
+      if (!aircraft.prevOnRunway) {
+        if (verticalRate < -5) aircraft.hull = Math.max(25, aircraft.hull - Math.min(14, (-verticalRate - 5) * 1.4));
+        for (let k = 0; k < 10; k++) {
+          const s = (k % 2 === 0 ? -1 : 1) * 1.4;
+          aircraft.touchdownSmoke.push({ x: aircraft.x + perpX * s - fwd.x * (1.2 + k * 0.25), y: RUNWAY.y + 0.45, z: aircraft.z + perpZ * s - fwd.z * (1.2 + k * 0.25), vx: -fwd.x * 5 + perpX * s * 1.5, vy: 1.8 + (k % 3) * 0.6, vz: -fwd.z * 5 + perpZ * s * 1.5, life: 0.95, maxLife: 0.95 });
+        }
+      }
       aircraft.y = RUNWAY.y + 1.1;
       aircraft.pitch = lerp(aircraft.pitch, 0.02, 8 * dt);
       aircraft.roll = lerp(aircraft.roll, 0, 10 * dt);
       aircraft.onRunway = true;
+      aircraft.prevOnRunway = true;
+      aircraft.stallWarning = false;
+      aircraft.flareCue = false;
       aircraft.throttle = 0.15;
       aircraft.speed = Math.max(0, aircraft.speed - 22 * dt);
 
@@ -179,6 +208,14 @@ export function updateFlight(aircraft, world, input, dt) {
     aircraft.crashReason = 'TERRAIN COLLISION';
     return;
   }
+
+  aircraft.prevOnRunway = aircraft.onRunway;
+  aircraft.stallWarning = !aircraft.onRunway && !aircraft.isScooping && (aircraft.speed < 31 || aircraft.pitch > 0.42);
+  aircraft.flareCue =
+    !aircraft.onRunway &&
+    countActiveFires(world) === 0 &&
+    Math.hypot(aircraft.x - RUNWAY.x, aircraft.z - RUNWAY.zEnd) < 220 &&
+    aircraft.agl < 38;
 
   // Water drop mechanic
   aircraft.isDropping = false;
@@ -227,7 +264,7 @@ export function updateFlight(aircraft, world, input, dt) {
   }
   aircraft.dropParticles = remainingDrops;
 
-  // Update lake spray particles
+  // Update lake spray and touchdown smoke particles
   const remainingSpray = [];
   for (const s of aircraft.sprayParticles) {
     s.life -= dt;
@@ -238,4 +275,12 @@ export function updateFlight(aircraft, world, input, dt) {
     if (s.life > 0) remainingSpray.push(s);
   }
   aircraft.sprayParticles = remainingSpray;
+
+  aircraft.touchdownSmoke = aircraft.touchdownSmoke.filter((t) => {
+    t.life -= dt;
+    t.x += t.vx * dt;
+    t.y += t.vy * dt;
+    t.z += t.vz * dt;
+    return t.life > 0;
+  });
 }

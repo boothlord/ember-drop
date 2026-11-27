@@ -1,4 +1,5 @@
 import { createNoise2D, createRng } from './prng.js';
+import { getDefaultMission } from './missions.js';
 
 export const WATER_Y = 0;
 
@@ -52,7 +53,7 @@ function runwayDistance(x, z) {
   return Math.sqrt(dx * dx + dz * dz);
 }
 
-export function createWorld(seed = 4242) {
+export function createWorld(seed = 4242, mission = getDefaultMission()) {
   const rng = createRng(seed);
   const noise = createNoise2D(seed + 101);
 
@@ -107,12 +108,7 @@ export function createWorld(seed = 4242) {
     );
   }
 
-  const fireSpots = [
-    { x: -195, z: -210, label: 'NORTHWEST RIDGE' },
-    { x: 245, z: -175, label: 'EAST TIMBERLINE' },
-    { x: -265, z: 110, label: 'WEST PINE BASIN' },
-    { x: -15, z: -420, label: 'NORTH SADDLE' },
-  ];
+  const fireSpots = mission.fires;
 
   const fires = fireSpots.map((spot, idx) => {
     const jx = spot.x + rng.range(-12, 12);
@@ -207,11 +203,12 @@ export function createWorld(seed = 4242) {
 
   return {
     seed,
+    mission,
     noise,
     fires,
     trees,
-    missionTime: 180,
-    maxMissionTime: 180,
+    missionTime: mission.timeLimit,
+    maxMissionTime: mission.timeLimit,
     overrun: false,
     getTerrainHeight,
     isOverLake,
